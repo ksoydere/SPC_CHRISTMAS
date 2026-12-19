@@ -1,0 +1,235 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    color: white;
+    background: linear-gradient(
+        135deg,
+        #180d2e,
+        #451443,
+        #8b286b
+    );
+}
+
+/* Luces del fondo */
+
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    width: 350px;
+    height: 350px;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+body::before {
+    background: #ff4fa3;
+    top: -100px;
+    left: -100px;
+}
+
+body::after {
+    background: #8d5bff;
+    bottom: -100px;
+    right: -100px;
+}
+
+/* Tarjeta principal */
+
+.contenedor {
+    position: relative;
+    z-index: 2;
+    width: min(90%, 480px);
+    padding: 45px 25px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 30px;
+    background: rgba(255,255,255,0.09);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: aparecer 1s ease;
+}
+
+.etiqueta {
+    display: inline-block;
+    padding: 9px 16px;
+    border-radius: 30px;
+    background: rgba(255,255,255,0.12);
+    color: #ffb6dc;
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 25px;
+}
+
+h1 {
+    font-size: clamp(27px, 6vw, 38px);
+    color: #fff0f8;
+    margin-bottom: 12px;
+}
+
+.subtitulo {
+    color: #e8c9df;
+    font-size: 14px;
+}
+
+/* Corazón animado */
+
+.corazon {
+    font-size: 105px;
+    margin: 25px 0;
+    display: inline-block;
+    filter: drop-shadow(0 0 18px #ff4d9d);
+    animation: latido 1.2s ease-in-out infinite;
+}
+
+@keyframes latido {
+    0%, 100% {
+        transform: scale(1);
+    }
+    25% {
+        transform: scale(1.2);
+    }
+    40% {
+        transform: scale(1);
+    }
+    60% {
+        transform: scale(1.12);
+    }
+}
+
+.invitacion {
+    color: #f5d9eb;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+/* Botón */
+
+button {
+    padding: 15px 28px;
+    border: none;
+    border-radius: 40px;
+    background: linear-gradient(90deg, #ff4f9a, #c44dff);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 5px 25px rgba(255,79,154,0.35);
+    transition: 0.3s ease;
+}
+
+button:hover {
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 10px 35px rgba(255,79,154,0.6);
+}
+
+button:active {
+    transform: scale(0.96);
+}
+
+/* Mensaje sorpresa */
+
+.mensaje {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateY(15px);
+    transition: all 0.7s ease;
+}
+
+.mensaje.mostrar {
+    max-height: 180px;
+    opacity: 1;
+    transform: translateY(0);
+    margin-top: 28px;
+}
+
+.mensaje h2 {
+    color: #ffb6dc;
+    font-size: 21px;
+    margin-bottom: 10px;
+}
+
+.mensaje p {
+    color: #f5d9eb;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Corazones flotantes */
+
+.fondo-corazones {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.particula {
+    position: absolute;
+    bottom: -40px;
+    color: #ff9acb;
+    opacity: 0;
+    animation: flotar linear forwards;
+}
+
+@keyframes flotar {
+    0% {
+        transform: translateY(0) rotate(0);
+        opacity: 0;
+    }
+    15% {
+        opacity: 0.65;
+    }
+    100% {
+        transform: translateY(-110vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+/* Entrada de la tarjeta */
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Pie de página */
+
+footer {
+    margin-top: 35px;
+    color: #dcb9d3;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+footer strong {
+    color: #ffacd5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
