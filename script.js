@@ -424,6 +424,10 @@ function replay() {
   startTime = clock.getElapsedTime();
   animationStarted = true;
 
+  // Avisar que comenzó la construcción del árbol.
+  window.spcTreeAnimationStarted = true;
+  window.dispatchEvent(new Event("spc-tree-start"));
+
   treeLevels.forEach(level => {
     level.scale.setScalar(0.001);
   });
@@ -439,9 +443,7 @@ function replay() {
   star.scale.setScalar(0.001);
   letter.classList.remove("visible");
   starTitle.classList.remove("visible");
-}
-
-function animate() {
+}function animate() {
   requestAnimationFrame(animate);
 
   const elapsed = clock.getElapsedTime();

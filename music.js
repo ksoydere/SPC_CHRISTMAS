@@ -55,3 +55,15 @@ document.addEventListener("visibilitychange", () => {
     startMusic();
   }
 });
+// ==========================================
+// SINCRONIZAR MÚSICA CON EL ÁRBOL
+// ==========================================
+
+window.addEventListener("spc-tree-start", () => {
+  startMusic();
+});
+
+// Comprobar si el árbol comenzó antes de cargar este archivo.
+if (window.spcTreeAnimationStarted) {
+  startMusic();
+}
