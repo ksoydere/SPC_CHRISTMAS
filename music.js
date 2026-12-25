@@ -1,69 +1,36 @@
-
 // ==========================================
-// SPC CHRISTMAS - INICIO AUTOMÁTICO
+// SPC CHRISTMAS - CONTROL DEL BOTÓN DE MÚSICA
 // ==========================================
 
-let audioUnlocked = false;
+const musicButton = document.getElementById("musicButton");
 
-async function startMusic() {
-  if (playing || starting) return;
+if (musicButton) {
+  musicButton.addEventListener("click", async () => {
 
-  starting = true;
+    // Si la música está sonando, pausarla.
+    if (ctx && ctx.state === "running" && playing) {
+      await ctx.suspend();
 
-  try {
-    initialize();
-
-    if (!ctx) return;
-
-    await ctx.resume();
-
-    if (ctx.state === "running") {
-      audioUnlocked = true;
-      beginPlayback();
-
-      // Ya no necesitamos escuchar más interacciones.
-      document.removeEventListener("pointerdown", unlockMusic, true);
-      document.removeEventListener("keydown", unlockMusic, true);
+      musicButton.classList.remove("is-playing");
+      musicButton.textContent = "♫";
+      return;
     }
-  } catch (error) {
-    console.warn("El navegador todavía no permite reproducir audio:", error);
-  } finally {
-    starting = false;
-  }
-}
 
-// Primer clic o toque en cualquier parte.
-function unlockMusic() {
-  startMusic();
-}
+    // Si está pausada, continuar.
+    if (ctx && ctx.state === "suspended" && playing) {
+      await ctx.resume();
 
-// Intentar al cargar la página.
-if (document.readyState === "complete") {
-  startMusic();
-} else {
-  window.addEventListener("load", startMusic, { once: true });
-}
+      musicButton.classList.add("is-playing");
+      musicButton.textContent = "Ⅱ";
+      return;
+    }
 
-// Si el navegador bloquea el autoplay,
-// esperar la primera interacción.
-document.addEventListener("pointerdown", unlockMusic, true);
-document.addEventListener("keydown", unlockMusic, true);
+    // Si todavía no comenzó, iniciarla.
+    await startMusic();
 
-// Reintentar si se regresa a la pestaña.
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !playing) {
-    startMusic();
-  }
-});
-// ==========================================
-// SINCRONIZAR MÚSICA CON EL ÁRBOL
-// ==========================================
-
-window.addEventListener("spc-tree-start", () => {
-  startMusic();
-});
-
-// Comprobar si el árbol comenzó antes de cargar este archivo.
-if (window.spcTreeAnimationStarted) {
-  startMusic();
+    if (ctx && ctx.state === "running" && playing) {
+      musicButton.classList.add("is-playing");
+      musicButton.textContent = "Ⅱ";
+    }
+  });
 }
