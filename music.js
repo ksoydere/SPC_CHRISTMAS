@@ -1,223 +1,274 @@
 
 /* ==========================================
    SPC CHRISTMAS
-   LUXURY CHRISTMAS INSTRUMENTAL
-   ORIGINAL WEB AUDIO ENGINE
-   PLAY / PAUSE / RESUME
+   WE WISH YOU A MERRY CHRISTMAS
+   Arreglo instrumental navideño
 ========================================== */
+
+const musicButton = document.getElementById("musicButton");
 
 let ctx = null;
 let master = null;
 let playing = false;
-let starting = false;
 let timer = null;
 let noteIndex = 0;
+let nextTime = 0;
 
-const BPM = 104;
+const BPM = 112;
 const BEAT = 60 / BPM;
 
-// Melodía instrumental original.
+// Notas MIDI
 const melody = [
-  76, 79, 81, 79, 76, 72, 74, 76,
-  79, 81, 84, 81, 79, 76, 74, 72,
-  76, 79, 84, 83, 81, 79, 76, 74,
-  72, 74, 76, 79, 76, 74, 72, 67,
+  // We wish you a Merry Christmas
+  [67,1], [72,1], [72,0.5], [74,0.5],
+  [72,0.5], [71,0.5], [69,1],
+  [69,1], [69,1], [74,1],
+  [74,0.5], [76,0.5], [74,0.5],
+  [72,0.5], [71,0.5], [71,0.5],
+  [71,0.5], [72,1], [71,1], [69,1],
 
-  76, 79, 81, 84, 83, 81, 79, 76,
-  79, 81, 84, 88, 86, 84, 81, 79,
-  84, 83, 81, 79, 76, 79, 81, 76,
-  72, 76, 79, 76, 74, 72, 67, 72
+  // Good tidings we bring
+  [72,1], [72,1], [74,1],
+  [72,1], [71,1], [69,1],
+  [69,1], [69,1], [69,1],
+  [76,1], [76,1], [77,1],
+  [76,1], [74,1], [72,1],
+
+  // We wish you a Merry Christmas
+  [67,1], [67,1], [72,1],
+  [74,1], [72,0.5], [71,0.5],
+  [69,1], [69,1], [69,1],
+  [76,1], [76,1], [77,1],
+  [76,1], [74,1], [72,1],
+
+  // And a Happy New Year
+  [67,1], [67,1], [69,1],
+  [72,1], [69,1], [71,1],
+  [72,2]
 ];
 
+// Armonías
 const chords = [
-  [48, 55, 60],
-  [45, 52, 57],
-  [41, 48, 53],
-  [43, 50, 55],
-  [48, 55, 60],
-  [45, 52, 57],
-  [43, 50, 55],
-  [48, 55, 60]
+  [60,64,67],
+  [55,59,62],
+  [57,60,64],
+  [67,71,74],
+  [65,69,72],
+  [60,64,67]
 ];
+
+function freq(n) {
+  return 440 * Math.pow(2, (n - 69) / 12);
+}
 
 function initialize() {
   if (ctx) return;
 
-  const AudioContextClass =
-    window.AudioContext || window.webkitAudioContext;
+  const AudioClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioClass) return;
 
-  if (!AudioContextClass) {
-    throw new Error("Este navegador no soporta Web Audio.");
-  }
-
-  ctx = new AudioContextClass();
+  ctx = new AudioClass();
 
   master = ctx.createGain();
-  master.gain.value = 0.30;
-  master.connect(ctx.destination);
+  master.gain.value = 0.55;
+
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -22;
+  compressor.ratio.value = 3;
+
+  master.connect(compressor);
+  compressor.connect(ctx.destination);
 }
 
-function playTone(midi, duration, volume, type = "sine") {
-  if (!ctx || !master) return;
+function bell(note, time, volume = 0.12, duration = 1) {
+  const f = freq(note);
 
-  const oscillator = ctx.createOscillator();
-  const envelope = ctx.createGain();
+  [1, 2, 3.01].forEach((ratio, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
 
-  const frequency = 440 * Math.pow(2, (midi - 69) / 12);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f * ratio, time);
 
-  oscillator.type = type;
-  oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(
+      volume / (i + 1), time + 0.02
+    );
+    gain.gain.exponentialRampToValueAtTime(
+      0.0001, time + duration
+    );
 
-  const now = ctx.currentTime;
+    osc.connect(gain);
+    gain.connect(master);
 
-  envelope.gain.setValueAtTime(0.001, now);
-  envelope.gain.exponentialRampToValueAtTime(
-    volume,
-    now + 0.04
-  );
-  envelope.gain.exponentialRampToValueAtTime(
-    0.001,
-    now + duration
-  );
-
-  oscillator.connect(envelope);
-  envelope.connect(master);
-
-  oscillator.start(now);
-  oscillator.stop(now + duration + 0.05);
-}
-
-function playMelodyNote(index) {
-  const note = melody[index];
-
-  // Melodía principal.
-  playTone(note, BEAT * 0.88, 0.19, "triangle");
-
-  // Armonía suave.
-  playTone(note - 12, BEAT * 0.75, 0.055, "sine");
-
-  // Acompañamiento cada cuatro notas.
-  if (index % 4 === 0) {
-    const chord = chords[Math.floor(index / 4) % chords.length];
-
-    chord.forEach((midi, i) => {
-      setTimeout(() => {
-        if (playing && ctx && ctx.state === "running") {
-          playTone(midi, BEAT * 2.8, 0.035, "sine");
-        }
-      }, i * 45);
-    });
-  }
-}
-
-function beginPlayback() {
-  if (!playing || !ctx || ctx.state !== "running") return;
-
-  clearTimeout(timer);
-
-  playMelodyNote(noteIndex);
-
-  noteIndex = (noteIndex + 1) % melody.length;
-
-  timer = setTimeout(() => {
-    beginPlayback();
-  }, BEAT * 1000);
-}
-
-async function startMusic() {
-  if (starting || (playing && ctx?.state === "running")) return;
-
-  starting = true;
-
-  try {
-    initialize();
-
-    await ctx.resume();
-
-    if (ctx.state === "running") {
-      playing = true;
-      beginPlayback();
-      updateMusicButton();
-    }
-  } catch (error) {
-    console.warn("No se pudo iniciar la música:", error);
-  } finally {
-    starting = false;
-  }
-}
-
-async function pauseMusic() {
-  if (!ctx || !playing) return;
-
-  clearTimeout(timer);
-  timer = null;
-
-  await ctx.suspend();
-
-  updateMusicButton();
-}
-
-async function resumeMusic() {
-  if (!ctx || !playing) return;
-
-  await ctx.resume();
-
-  if (ctx.state === "running") {
-    beginPlayback();
-    updateMusicButton();
-  }
-}
-
-function updateMusicButton() {
-  const button = document.getElementById("musicButton");
-
-  if (!button) return;
-
-  const active = playing && ctx?.state === "running";
-
-  button.classList.toggle("is-playing", active);
-
-  button.textContent = active
-    ? "Ⅱ  PAUSAR MÚSICA"
-    : "♫  ACTIVAR MÚSICA";
-}
-
-// Control del botón.
-const musicButton = document.getElementById("musicButton");
-
-if (musicButton) {
-  musicButton.addEventListener("click", async () => {
-    try {
-      if (playing && ctx?.state === "running") {
-        await pauseMusic();
-      } else if (playing && ctx?.state === "suspended") {
-        await resumeMusic();
-      } else {
-        await startMusic();
-      }
-    } catch (error) {
-      console.error("Error en el botón de música:", error);
-    }
+    osc.start(time);
+    osc.stop(time + duration + 0.05);
   });
 }
 
-// Intentar reproducción automática.
-window.addEventListener("load", () => {
-  startMusic();
-}, { once: true });
+function piano(note, time, volume = 0.055) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
 
-// Si Chrome bloquea el inicio automático,
-// comenzar al interactuar con otra parte de la página.
-document.addEventListener("pointerdown", (event) => {
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(freq(note), time);
+
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(volume, time + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.48);
+
+  osc.connect(gain);
+  gain.connect(master);
+
+  osc.start(time);
+  osc.stop(time + 0.5);
+}
+
+function strings(note, time, duration) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(freq(note), time);
+
+  filter.type = "lowpass";
+  filter.frequency.value = 1000;
+
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(0.018, time + 0.35);
+  gain.gain.setValueAtTime(0.018, time + duration - 0.25);
+  gain.gain.linearRampToValueAtTime(0.0001, time + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(master);
+
+  osc.start(time);
+  osc.stop(time + duration + 0.05);
+}
+
+function sleigh(time) {
+  const size = Math.floor(ctx.sampleRate * 0.1);
+  const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < size; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / size);
+  }
+
+  const source = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  source.buffer = buffer;
+  filter.type = "highpass";
+  filter.frequency.value = 6500;
+
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(0.035, time + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.1);
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(master);
+
+  source.start(time);
+}
+
+function playNote(index, time) {
+  const [note, length] = melody[index];
+
+  // Campana principal
+  bell(note, time, 0.13, 0.9);
+
+  // Piano acompañante
+  piano(note - 12, time, 0.065);
+
+  // Campanitas agudas de adorno
+  if (index % 4 === 0) {
+    bell(note + 12, time + 0.08, 0.035, 1.1);
+  }
+
+  // Cascabeles
+  sleigh(time);
+
+  // Acordes de acompañamiento
+  if (index % 4 === 0) {
+    const chord = chords[Math.floor(index / 8) % chords.length];
+
+    chord.forEach((n, i) => {
+      piano(n, time + i * 0.025, 0.035);
+      strings(n, time, BEAT * 3.8);
+    });
+  }
+
+  return BEAT * length;
+}
+
+function scheduler() {
+  if (!playing || !ctx) return;
+
+  while (nextTime < ctx.currentTime + 0.3) {
+    const duration = playNote(noteIndex, nextTime);
+
+    nextTime += duration;
+    noteIndex = (noteIndex + 1) % melody.length;
+  }
+}
+
+async function startMusic() {
+  initialize();
+  if (!ctx || playing) return;
+
+  try {
+    await ctx.resume();
+
+    playing = true;
+    noteIndex = 0;
+    nextTime = ctx.currentTime + 0.1;
+
+    timer = setInterval(scheduler, 70);
+
+    if (musicButton) {
+      musicButton.textContent = "Ⅱ PAUSAR MÚSICA";
+      musicButton.classList.add("music-playing");
+    }
+  } catch (error) {
+    console.error("Error de audio:", error);
+  }
+}
+
+function stopMusic() {
+  playing = false;
+  clearInterval(timer);
+  timer = null;
+
+  if (musicButton) {
+    musicButton.textContent = "♫ ACTIVAR MÚSICA";
+    musicButton.classList.remove("music-playing");
+  }
+}
+
+if (musicButton) {
+  musicButton.addEventListener("click", () => {
+    if (playing) stopMusic();
+    else startMusic();
+  });
+}
+
+// Intento de reproducción automática
+window.addEventListener("load", startMusic);
+
+// Activación tras interacción si el navegador bloquea autoplay
+function unlock(event) {
   if (event.target.closest("#musicButton")) return;
 
-  if (!playing) {
-    startMusic();
-  }
-});
+  if (!playing) startMusic();
 
-document.addEventListener("keydown", () => {
-  if (!playing) {
-    startMusic();
-  }
-});
+  document.removeEventListener("pointerdown", unlock);
+  document.removeEventListener("keydown", unlock);
+}
+
+document.addEventListener("pointerdown", unlock);
+document.addEventListener("keydown", unlock);

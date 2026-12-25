@@ -104,23 +104,6 @@ body {
   to { filter: brightness(1.25); }
 }
 
-.star-glow {
-  position: absolute;
-  z-index: 3;
-  top: 125px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 76px;
-  color: #fff3b0;
-  text-shadow: 0 0 12px #fff, 0 0 28px #ffc34c, 0 0 65px #ffae24;
-  opacity: 0;
-  transition: opacity 1.5s ease;
-}
-
-.star-glow.visible {
-  opacity: 1;
-}
-
 #scene {
   position: absolute;
   inset: 150px 0 0;
